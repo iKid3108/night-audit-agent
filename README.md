@@ -51,7 +51,7 @@ timestamps). Reports: `reports/cycle-NNN.md`, `reports/latest.md`.
 
 ## SonarQube
 
-`sonar-project.properties` + `.github/workflows/sonar.yml` run SonarCloud
+`sonar-project.properties` + `docs/sonar-workflow.yml` (copy to `.github/workflows/` once the token has workflow scope) run SonarCloud
 analysis on every push/PR (needs `SONAR_TOKEN` repo secret). Before/after
 results are recorded in `reports/sonar-before-after.md`.
 
