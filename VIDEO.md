@@ -28,3 +28,8 @@ Slides, with the interruptions stated honestly:
    **Sonar pending `SONAR_TOKEN`** — workflow committed, no scan
    result claimed; local analysis OK
    (`reports/sonar-before-after.md`). Total cost $0.
+
+**YouTube (Unlisted):** https://youtu.be/xbTZzlGGOU4
+
+**SonarQube Cloud:** https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
+
