@@ -37,7 +37,7 @@ All timestamps WIB (UTC+7); the JSONL logs use UTC.
 
 - **Cycles 1–30 — Muse VM, Omega-supervised.** Started 08:18 WIB.
   The host runtime restarted repeatedly; the agent resumed from
-  `logs/state.json` after cycles 4, 5, 16 and 28 (`run_resumed`
+  `runs/state.json` after cycles 4, 5, 16 and 28 (`run_resumed`
   events in the log). Tirion checkpoint cycle-1 succeeded
   (session `sess_a2e72c04434eb645`, 5m37s, $0). Tirion checkpoints at
   **cycle 12 and cycle 24 failed** — the workspace volume changed
@@ -86,10 +86,10 @@ python3 agent/main.py --once
 scripts/run-with-omega.sh
 ```
 
-Logs: `logs/run-YYYY-MM-DD.jsonl` (one JSON event per line, UTC
+Run logs: `runs/run-YYYY-MM-DD.jsonl` (one JSON event per line, UTC
 timestamps). Reports: `reports/cycle-NNN.md`.
 **Pull-the-plug:** kill the process mid-run and restart — state in
-`logs/state.json` resumes from the last completed cycle. This was
+`runs/state.json` resumes from the last completed cycle. This was
 exercised for real, repeatedly, during the run above.
 
 ## SonarQube
@@ -112,10 +112,10 @@ no scan result is claimed. Local analysis is OK: deterministic audit
 
 ## Evidence
 
-- `logs/run-2026-12-19-alibaba-final.jsonl` — full final log,
+- `runs/run-2026-12-19-alibaba-final.jsonl` — full final log,
   36 `cycle_complete` + `run_finished`
-- `logs/run-2026-12-19.jsonl` — first leg (cycles 1–30, Muse VM)
-- `logs/state-alibaba-final.json`, `logs/alibaba-resume.log`
+- `runs/run-2026-12-19.jsonl` — first leg (cycles 1–30, Muse VM)
+- `runs/state-alibaba-final.json`, `runs/alibaba-resume.log`
 - `reports/cycle-001.md` … `reports/cycle-036.md`,
   `reports/latest-alibaba.md`, `reports/sonar-before-after.md`
 - `VERIFICATION.md` — Tirion + Omega access verification (real calls)

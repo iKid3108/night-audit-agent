@@ -1,6 +1,6 @@
 """Render the <=3-minute demo video from real run evidence.
 Usage: python3 scripts/make-video.py [out.mp4]
-Evidence comes from the final log only (logs/run-2026-12-19-alibaba-final.jsonl,
+Evidence comes from the final log only (runs/run-2026-12-19-alibaba-final.jsonl,
 36 cycles) so the first-leg log is not double-counted. Slides state the
 interruptions honestly: pull-the-plug resumes, failed Tirion checkpoints,
 the Alibaba gap, and Sonar pending SONAR_TOKEN. Slides are drawn with PIL
@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "demo.mp4"
-FINAL_LOG = ROOT / "logs" / "run-2026-12-19-alibaba-final.jsonl"
+FINAL_LOG = ROOT / "runs" / "run-2026-12-19-alibaba-final.jsonl"
 FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 
 

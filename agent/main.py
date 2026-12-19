@@ -7,7 +7,7 @@ turns per run (hour 0/2/4/6), each stop-lossed at 8 minutes, session IDs
 recorded for the demo video. Omega orchestrates the run (see
 scripts/run-with-omega.sh) and provides durable session/memory.
 
-Pull-the-plug: state is checkpointed to logs/state.json after every cycle;
+Pull-the-plug: state is checkpointed to runs/state.json after every cycle;
 on restart the agent resumes from the last completed cycle.
 """
 import argparse
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agent.audit import audit_tree, score
 
 ROOT = Path(__file__).resolve().parents[1]
-LOG_DIR = ROOT / "logs"
+LOG_DIR = ROOT / "runs"
 REPORT_DIR = ROOT / "reports"
 STATE = LOG_DIR / "state.json"
 OLLAMA = "http://localhost:11434/api/generate"

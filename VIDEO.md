@@ -3,7 +3,7 @@
 **Video:** [`demo.mp4`](demo.mp4) in this repo
 (https://github.com/iKid3108/night-audit-agent/blob/main/demo.mp4),
 rendered by `scripts/make-video.py` from the real final log
-(`logs/run-2026-12-19-alibaba-final.jsonl`). Duration 168s.
+(`runs/run-2026-12-19-alibaba-final.jsonl`). Duration 168s.
 
 Slides, with the interruptions stated honestly:
 
