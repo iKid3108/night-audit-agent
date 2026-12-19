@@ -94,10 +94,14 @@ exercised for real, repeatedly, during the run above.
 
 ## SonarQube
 
-`.github/workflows/sonarcloud.yml` + `sonar-project.properties` are
-committed. **Sonar scan is pending the `SONAR_TOKEN` repo secret** —
-no scan result is claimed. Local analysis is OK: deterministic audit
-23 → 0 and unittests PASS, recorded in `reports/sonar-before-after.md`.
+SonarQube Cloud is active via **Automatic Analysis** (GitHub App, org
+`ikid3108`); `.github/workflows/ci.yml` only runs the unittests and
+`sonar-project.properties` remains committed. Project:
+https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
+— **Quality Gate Passed, 0 open issues, ratings A/A/A** (Security /
+Reliability / Maintainability, per the Sonar dashboard on 20 Dec 2026).
+Local analysis also OK: deterministic audit 23 → 0 and unittests PASS,
+recorded in `reports/sonar-before-after.md`.
 
 ## Honest limitations
 
@@ -127,4 +131,4 @@ no scan result is claimed. Local analysis is OK: deterministic audit
 - Demo video (YouTube, Unlisted): https://youtu.be/xbTZzlGGOU4
 - SonarQube Cloud (Automatic Analysis via the GitHub App, org `ikid3108`): https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
 
-This supersedes the earlier "Sonar pending SONAR_TOKEN" notes above: no CI token is needed because analysis runs automatically on push.
+No CI token is needed: analysis runs automatically on push.

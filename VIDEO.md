@@ -25,9 +25,8 @@ Slides, with the interruptions stated honestly:
    deterministic audit + tests still PASS). No Tirion/Omega on the
    Alibaba leg.
 6. **2:20–2:48 Results.** PR #1 merged, score 0, 4 tests PASS.
-   **Sonar pending `SONAR_TOKEN`** — workflow committed, no scan
-   result claimed; local analysis OK
-   (`reports/sonar-before-after.md`). Total cost $0.
+   SonarQube Cloud active via Automatic Analysis — Quality Gate
+   Passed, 0 issues, A/A/A (20 Dec 2026). Total cost $0.
 
 **YouTube (Unlisted):** https://youtu.be/xbTZzlGGOU4
 

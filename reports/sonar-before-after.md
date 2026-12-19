@@ -8,9 +8,8 @@
 ## SonarCloud
 - `sonar-project.properties` is committed (project
   `iKid3108_night-audit-agent`, org `ikid3108`).
-- Workflow installed: `.github/workflows/sonarcloud.yml`
-  (commit `ba4c72f`).
-- **Scan pending `SONAR_TOKEN`** repo secret from sonarcloud.io
-  (free for public repos; needs the owner's GitHub login — pending).
-  No Sonar scan result is claimed until the token is set and the
-  workflow runs; local analysis above is the verified evidence.
+- Update 20 Dec 2026: SonarQube Cloud active via Automatic Analysis
+  (GitHub App, org `ikid3108`); `.github/workflows/ci.yml` only runs
+  unittests. Project:
+  https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
+  — Quality Gate Passed, 0 open issues, ratings A/A/A per dashboard.
