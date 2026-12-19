@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tests
+        run: python3 -m unittest discover -s tests -v
+# SonarQube Cloud runs via Automatic Analysis (GitHub App) for this repo:
+# https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
