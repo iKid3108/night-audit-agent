@@ -8,10 +8,9 @@
 ## SonarCloud
 - `sonar-project.properties` is committed (project
   `iKid3108_night-audit-agent`, org `ikid3108`).
-- Workflow template: `docs/sonar-workflow.yml` (the push token lacks
-  GitHub `workflow` scope, so it cannot be installed under
-  `.github/workflows/` from here — copy it there once scope is granted).
-- Scan requires a `SONAR_TOKEN` repo secret from sonarcloud.io
+- Workflow installed: `.github/workflows/sonarcloud.yml`
+  (commit `ba4c72f`).
+- **Scan pending `SONAR_TOKEN`** repo secret from sonarcloud.io
   (free for public repos; needs the owner's GitHub login — pending).
-- Once the token is set, the quality gate must pass on `main` before
-  submit; results will be pasted here.
+  No Sonar scan result is claimed until the token is set and the
+  workflow runs; local analysis above is the verified evidence.
