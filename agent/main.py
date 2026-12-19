@@ -79,9 +79,12 @@ def tirion_checkpoint(run_log, label):
               f"fix remaining. Do not edit files.")
     started = time.time()
     try:
+        import os
+        env = {**os.environ, "TIRION_BUILD_PROVIDER_PROFILE": "ollama",
+               "TIRION_BUILD_BASE_MODEL": MODEL}
         proc = subprocess.run(
             [str(Path.home() / ".local/bin/tirion"), "--prompt", prompt],
-            cwd=ROOT, capture_output=True, text=True, timeout=480)
+            cwd=ROOT, capture_output=True, text=True, timeout=480, env=env)
         out = (proc.stdout + proc.stderr)[-1000:]
         log_event(run_log, "tirion_checkpoint", label=label, ok=proc.returncode == 0,
                   latency_s=round(time.time() - started, 1), output_tail=out)
