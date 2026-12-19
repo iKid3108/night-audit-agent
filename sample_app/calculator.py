@@ -1,16 +1,31 @@
-"""Sample app the Night Audit Agent watches. Intentionally imperfect at
-the start of the run so the agent has real findings to fix via PR."""
+"""Sample app the Night Audit Agent watches."""
+
+import ast
+import operator
+
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub,
+        ast.Mult: operator.mul, ast.Div: operator.truediv}
+
+
+def _eval_node(node):
+    if isinstance(node, ast.Expression):
+        return _eval_node(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+        return _OPS[type(node.op)](_eval_node(node.left), _eval_node(node.right))
+    raise ValueError("unsupported expression")
 
 
 def evaluate(expression):
-    # TODO: replace eval with a safe parser
-    return eval(expression)
+    """Safe arithmetic evaluator (replaces eval)."""
+    return _eval_node(ast.parse(expression, mode="eval"))
 
 
 def safe_divide(a, b):
     try:
         return a / b
-    except:
+    except ZeroDivisionError:
         return None
 
 
