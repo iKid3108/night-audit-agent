@@ -121,3 +121,10 @@ no scan result is claimed. Local analysis is OK: deterministic audit
 - `VERIFICATION.md` — Tirion + Omega access verification (real calls)
 - `VIDEO.md` — demo video (≤3 min) + link
 - `FEEDBACK.md` — Tirion/Omega feedback form answers
+
+## Demo & SonarQube Cloud (update 20 Dec 2026)
+
+- Demo video (YouTube, Unlisted): https://youtu.be/xbTZzlGGOU4
+- SonarQube Cloud (Automatic Analysis via the GitHub App, org `ikid3108`): https://sonarcloud.io/project/overview?id=iKid3108_night-audit-agent
+
+This supersedes the earlier "Sonar pending SONAR_TOKEN" notes above: no CI token is needed because analysis runs automatically on push.
