@@ -95,9 +95,14 @@ class PaperAPI:
             s.symbol = base + "-USD" if quote == "" else sym
             s.weight = w
             s.side = str(p.get("side", "buy" if w > 0 else "sell")).lower()
-            s.tag = "mf1.%s.%d" % (subprocess.check_output(
+            c8 = subprocess.check_output(
                 ["git", "rev-parse", "--short=8", "HEAD"],
-                cwd=os.path.dirname(os.path.abspath(__file__)), text=True).strip(), len(out))
+                cwd=os.path.dirname(os.path.abspath(__file__)), text=True).strip()
+            # tag deterministik per (commit8, index sinyal): idempoten lintas restart,
+            # tidak dipakai ulang antar simbol (fix idempotency_conflict)
+            s.tag = "mf1.%s.%d" % (c8, len(out))
+            s.capped_tag = "mf1.%s.%d" % (c8, len(out) + 100)
+            s.idx = len(out)
             out.append(s)
         return out
 

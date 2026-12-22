@@ -87,13 +87,19 @@ def run(paper_api):
                     # prudence: qty target > safety margin -> cap x0.9 sementara, sisa antre loop berikut
                     qty = VOLUME_CAP_SAFETY * eq
                 try:
-                    n += 1
-                    tag = order_tag(n)
+                    tag = getattr(sig, "tag", None) or order_tag(n)
                     fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
                     sent.add(sig.symbol)  # catat sent HANYA setelah fill sukses
                 except urllib.error.HTTPError as he:
                     body = getattr(he, "body", {}) or {}
                     err = str(body.get("error", ""))
+                    # PATCH10: unknown_symbol = venue tak kenal simbol -> skip permanen,
+                    # jangan blokir simbol lain di loop yang sama
+                    if "unknown_symbol" in err:
+                        if sig.symbol not in paper_api.placed_symbols():
+                            log.warning("unknown_symbol %s -> skip permanen", sig.symbol)
+                            skip_forever.add(sig.symbol)
+                        continue
                     # PATCH7: cash_only (sell spot tanpa posisi) = skip permanen per sinyal,
                     # satu gagal TIDAK boleh blokir sinyal lain di loop yang sama
                     if "cash_only" in err or (sig.side == "sell" and sig.symbol not in paper_api.placed_symbols()):
@@ -110,9 +116,9 @@ def run(paper_api):
                         # sisa TIDAK di-split instan -> tetap antre, retry loop berikutnya +60s
                         capped = float(mq) * VOLUME_CAP_REDUCE
                         try:
-                            n += 1
-                            tag = order_tag(n)
-                            fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), tag))
+                            # PATCH10: capped_tag unik per simbol, hindari idempotency_conflict
+                            ctag = getattr(sig, "capped_tag", None) or order_tag(n)
+                            fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), ctag))
                             sent.add(sig.symbol)  # sent tercatat setelah fill capped sukses
                             log.warning("volume_cap %s: qty %.6f -> capped x0.9 %.6f OK, sisa antre loop berikut",
                                         sig.symbol, qty, capped)
