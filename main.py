@@ -51,7 +51,8 @@ def run(paper_api):
     log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
     start_equity = float(paper_api.equity())
     fills, n, api_errors, last_hb = [], 0, 0, 0.0
-    cap_retry_until = {}  # symbol -> timestamp retry minimal setelah 422 capped
+    cap_retry_until = {}
+    skip_forever = set()  # PATCH7: cash_only / tanpa posisi -> skip permanen
     sent = set(paper_api.placed_symbols())  # symbol-based; idempoten restart lintas commit
     while not paper_api.done():
         now = time.time()
@@ -77,7 +78,7 @@ def run(paper_api):
             break
         try:
             for sig in paper_api.signals():
-                if not is_crypto(sig.symbol) or sig.symbol in sent:
+                if not is_crypto(sig.symbol) or sig.symbol in sent or sig.symbol in skip_forever:
                     continue
                 if time.time() < cap_retry_until.get(sig.symbol, 0):
                     continue  # masih dalam masa retry 422
@@ -92,7 +93,13 @@ def run(paper_api):
                     sent.add(sig.symbol)  # catat sent HANYA setelah fill sukses
                 except urllib.error.HTTPError as he:
                     body = getattr(he, "body", {}) or {}
-                    err = body.get("error", "")
+                    err = str(body.get("error", ""))
+                    # PATCH7: cash_only (sell spot tanpa posisi) = skip permanen per sinyal,
+                    # satu gagal TIDAK boleh blokir sinyal lain di loop yang sama
+                    if "cash_only" in err or (sig.side == "sell" and sig.symbol not in placed_symbols()):
+                        log.warning("cash_only %s: sell spot tanpa posisi -> skip permanen", sig.symbol)
+                        skip_forever.add(sig.symbol)
+                        continue
                     # volume_cap: body dict, nilai bisa number ATAU string (mis. '0.11088837')
                     mq = body.get("max_qty") if isinstance(body, dict) else None
                     if mq is None:
