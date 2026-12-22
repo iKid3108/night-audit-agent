@@ -96,7 +96,7 @@ def run(paper_api):
                     err = str(body.get("error", ""))
                     # PATCH7: cash_only (sell spot tanpa posisi) = skip permanen per sinyal,
                     # satu gagal TIDAK boleh blokir sinyal lain di loop yang sama
-                    if "cash_only" in err or (sig.side == "sell" and sig.symbol not in placed_symbols()):
+                    if "cash_only" in err or (sig.side == "sell" and sig.symbol not in paper_api.placed_symbols()):
                         log.warning("cash_only %s: sell spot tanpa posisi -> skip permanen", sig.symbol)
                         skip_forever.add(sig.symbol)
                         continue
