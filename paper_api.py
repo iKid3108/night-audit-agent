@@ -101,17 +101,33 @@ class PaperAPI:
             out.append(s)
         return out
 
-    _placed_ids = None
+    _placed_symbols = None
 
-    def placed_coids(self):
-        if self._placed_ids is None:
+    def placed_symbols(self):
+        """Simbol yang sudah ada open order ATAU position utk-nya.
+        Idempotensi restart berbasis symbol (bukan client_order_id/tag),
+        karena tag mengandung commit8 -> berubah tiap deploy."""
+        if self._placed_symbols is None:
+            syms = set()
             try:
                 r = self._req("GET", "/v1/orders")
-                items = r.get("items", r.get("orders", []))
-                self._placed_ids = {o.get("client_order_id") for o in items}
-            except Exception:
-                self._placed_ids = set()
-        return self._placed_ids
+                for o in r.get("items", r.get("orders", [])):
+                    if o.get("symbol"):
+                        syms.add(o["symbol"])
+            except Exception as e:
+                log.warning("placed_symbols orders: %s", e)
+            try:
+                r = self._req("GET", "/v1/positions")
+                for p in r.get("items", r.get("positions", [])):
+                    if p.get("symbol"):
+                        syms.add(p["symbol"])
+            except Exception as e:
+                log.warning("placed_symbols positions: %s", e)
+            self._placed_symbols = syms
+        return self._placed_symbols
+
+    def placed_coids(self):
+        return self.placed_symbols()
 
     def done(self):
         return False

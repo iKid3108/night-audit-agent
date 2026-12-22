@@ -48,7 +48,7 @@ def run(paper_api):
     log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
     start_equity = float(paper_api.equity())
     fills, n, api_errors, last_hb = [], 0, 0, 0.0
-    sent = set(paper_api.placed_coids())  # client_order_id; idempoten saat restart
+    sent = set(paper_api.placed_symbols())  # symbol-based; idempoten restart lintas commit
     while not paper_api.done():
         now = time.time()
         if now - last_hb >= HEARTBEAT_SECS:
@@ -73,7 +73,7 @@ def run(paper_api):
             break
         try:
             for sig in paper_api.signals():
-                if not is_crypto(sig.symbol) or sig.tag in sent:
+                if not is_crypto(sig.symbol) or sig.symbol in sent:
                     continue
                 qty = max(sig.weight * eq / paper_api.price(sig.symbol), 1e-6)
                 try:
@@ -83,10 +83,14 @@ def run(paper_api):
                 except urllib.error.HTTPError as he:
                     body = getattr(he, "body", {}) or {}
                     err = body.get("error", "")
-                    mvc = re.search(r"max_qty ([0-9.]+)", str(err) + str(body))
-                    if mvc and sig.side == "buy":
+                    # volume_cap: body dict, nilai bisa number ATAU string (mis. '0.11088837')
+                    mq = body.get("max_qty") if isinstance(body, dict) else None
+                    if mq is None:
+                        mvc = re.search(r"max_qty[\"'\\s:]*([0-9.]+)", str(body))
+                        mq = mvc.group(1) if mvc else None
+                    if mq is not None and sig.side == "buy":
                         # volume_cap: potong qty ke max_qty, split sisa bila cukup besar
-                        capped = float(mvc.group(1))
+                        capped = float(mq)
                         n += 1
                         tag = order_tag(n)
                         fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), tag))
@@ -99,7 +103,7 @@ def run(paper_api):
                                     sig.symbol, qty, capped, rest)
                     else:
                         raise
-                sent.add(sig.tag)
+                sent.add(sig.symbol)
         except Exception as e:
             api_errors += 1
             log.error("signals/place error %d/%d: %s", api_errors, MAX_API_ERRORS, e)
