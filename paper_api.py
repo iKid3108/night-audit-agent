@@ -43,6 +43,11 @@ class PaperAPI:
                 wait = float(e.headers.get("Retry-After", "2"))
                 log.warning("429, retry after %ss", wait)
                 time.sleep(wait)
+            try:
+                e.body = json.loads(e.read().decode())
+            except Exception:
+                e.body = {}
+            log.warning("HTTP %d %s: %s", e.code, path, e.body)
             raise
         except Exception:
             self._errors += 1

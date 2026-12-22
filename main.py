@@ -7,7 +7,7 @@ Aturan hard-coded (tidak diubah saat race):
 - Crypto-only symbol (prefiks konfigurasi CRYPTO_SYMBOLS).
 - Output: salin PREDICTED.json ke /output/PREDICTED.json.
 """
-import json, os, shutil, subprocess, sys, time, logging
+import json, os, re, shutil, subprocess, sys, time, logging, urllib.error
 
 KILL_SWITCH_DRAWDOWN = -3.0  # percent, hard-coded pre-race, jangan ubah
 OUTPUT_DIR = "/output"
@@ -76,9 +76,29 @@ def run(paper_api):
                 if not is_crypto(sig.symbol) or sig.tag in sent:
                     continue
                 qty = max(sig.weight * eq / paper_api.price(sig.symbol), 1e-6)
-                n += 1
-                tag = order_tag(n)
-                fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
+                try:
+                    n += 1
+                    tag = order_tag(n)
+                    fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
+                except urllib.error.HTTPError as he:
+                    body = getattr(he, "body", {}) or {}
+                    err = body.get("error", "")
+                    mvc = re.search(r"max_qty ([0-9.]+)", str(err) + str(body))
+                    if mvc and sig.side == "buy":
+                        # volume_cap: potong qty ke max_qty, split sisa bila cukup besar
+                        capped = float(mvc.group(1))
+                        n += 1
+                        tag = order_tag(n)
+                        fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), tag))
+                        rest = qty - capped
+                        if rest >= 1e-6:
+                            n += 1
+                            tag2 = order_tag(n)
+                            fills.append(paper_api.place(sig.symbol, sig.side, round(rest, 6), tag2))
+                        log.warning("volume_cap %s: qty %.6f -> capped %.6f + rest %.6f",
+                                    sig.symbol, qty, capped, rest)
+                    else:
+                        raise
                 sent.add(sig.tag)
         except Exception as e:
             api_errors += 1
