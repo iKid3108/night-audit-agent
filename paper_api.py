@@ -3,7 +3,7 @@ Kredensial di-inject via env AEGIS_PAPER_API (dari secret store saat deploy,
 mode 600, owner aegis). Key tidak pernah di-print/log.
 Endpoint per predicted.gg/skill.md.
 """
-import json, os, time, logging, urllib.request, urllib.error
+import json, os, time, logging, subprocess, urllib.request, urllib.error
 
 log = logging.getLogger("aegis")
 
@@ -29,6 +29,7 @@ class PaperAPI:
             headers={
                 "Authorization": "Bearer " + self._key,
                 "Content-Type": "application/json",
+                "User-Agent": "aegis4/1.0",
             },
             method=method,
         )
@@ -56,22 +57,18 @@ class PaperAPI:
         return acct.get("equity", acct.get("cash", "0"))
 
     def price(self, symbol):
-        # harga terkini untuk sizing; coba /v1/prices/{sym} lalu /v1/quotes
-        for path in ("/v1/prices/" + symbol, "/v1/quotes?symbols=" + symbol):
-            try:
-                r = self._req("GET", path)
-                if isinstance(r, (int, float)):
-                    return float(r)
-                if isinstance(r, dict):
-                    for k in ("price", "last", "last_price"):
-                        if k in r:
-                            return float(r[k])
-                    v = list(r.values())
-                    if v and isinstance(v[0], dict) and "price" in v[0]:
-                        return float(v[0]["price"])
-            except Exception:
-                continue
-        raise RuntimeError("gagal ambil harga " + symbol)
+        # predicted.gg tidak menyediakan harga (venue: bring own quotes).
+        # Pakai Kraken public ticker; mapping XBT untuk BTC.
+        kr = symbol.replace("BTC-USD", "XBTUSD").replace("-USD", "USD")
+        try:
+            with urllib.request.urlopen(urllib.request.Request(
+                    "https://api.kraken.com/0/public/Ticker?pair=" + kr,
+                    headers={"User-Agent": "aegis4/1.0"}), timeout=10) as r:
+                res = json.loads(r.read())["result"]
+            v = next(iter(res.values()))
+            return float(v["c"][0])
+        except Exception as e:
+            raise RuntimeError("gagal ambil harga %s dari Kraken: %s" % (symbol, e))
 
     def signals(self):
         # sinyal mf1 konservatif dari PREDICTED.json (crypto-only).
@@ -92,8 +89,10 @@ class PaperAPI:
             base, _, quote = sym.partition("USD")
             s.symbol = base + "-USD" if quote == "" else sym
             s.weight = w
-            s.side = "buy" if w > 0 else "sell"
-            s.tag = "mf1.12a0beb.%d" % len(out)
+            s.side = str(p.get("side", "buy" if w > 0 else "sell")).lower()
+            s.tag = "mf1.%s.%d" % (subprocess.check_output(
+                ["git", "rev-parse", "--short=8", "HEAD"],
+                cwd=os.path.dirname(os.path.abspath(__file__)), text=True).strip(), len(out))
             out.append(s)
         return out
 
@@ -103,7 +102,8 @@ class PaperAPI:
         if self._placed_ids is None:
             try:
                 r = self._req("GET", "/v1/orders")
-                self._placed_ids = {o.get("client_order_id") for o in r.get("orders", [])}
+                items = r.get("items", r.get("orders", []))
+                self._placed_ids = {o.get("client_order_id") for o in items}
             except Exception:
                 self._placed_ids = set()
         return self._placed_ids
@@ -129,7 +129,7 @@ class PaperAPI:
         except Exception as e:
             log.error("flatten: gagal baca positions: %s", e)
             return
-        for p in pos.get("positions", []):
+        for p in pos.get("items", pos.get("positions", [])):
             qty = p.get("qty")
             sym = p.get("symbol")
             side = "sell" if float(qty) > 0 else "buy"

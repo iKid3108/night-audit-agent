@@ -48,7 +48,7 @@ def run(paper_api):
     log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
     start_equity = float(paper_api.equity())
     fills, n, api_errors, last_hb = [], 0, 0, 0.0
-    sent = set(paper_api.placed_coids())  # sinyal dieksekusi sekali; idempoten saat restart
+    sent = set(paper_api.placed_coids())  # client_order_id; idempoten saat restart
     while not paper_api.done():
         now = time.time()
         if now - last_hb >= HEARTBEAT_SECS:
@@ -73,36 +73,16 @@ def run(paper_api):
             break
         try:
             for sig in paper_api.signals():
-                if not is_crypto(sig.symbol) or sig.symbol in sent:
+                if not is_crypto(sig.symbol) or sig.tag in sent:
                     continue
                 qty = max(sig.weight * eq / paper_api.price(sig.symbol), 1e-6)
                 n += 1
                 tag = order_tag(n)
                 fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
-                sent.add(sig.symbol)
+                sent.add(sig.tag)
         except Exception as e:
             api_errors += 1
             log.error("signals/place error %d/%d: %s", api_errors, MAX_API_ERRORS, e)
-        time.sleep(5)
-    c8 = commit8()
-    log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
-    start_equity = float(paper_api.equity())
-    fills, n = [], 0
-    while not paper_api.done():
-        eq = float(paper_api.equity())
-        dd = (eq - start_equity) / start_equity * 100.0
-        if dd <= KILL_SWITCH_DRAWDOWN:
-            log.critical("KILL SWITCH hit dd=%.2f%% <= %.1f%% -> flatten+stop", dd, KILL_SWITCH_DRAWDOWN)
-            paper_api.flatten_all()
-            break
-        for sig in paper_api.signals():
-            if not is_crypto(sig.symbol) or sig.symbol in sent:
-                continue
-            qty = max(sig.weight * eq / paper_api.price(sig.symbol), 1e-6)
-            n += 1
-            tag = order_tag(n)
-            fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
-            sent.add(sig.symbol)
         time.sleep(5)
     tagged = sum(1 for f in fills if str(f.get("tag", "")).startswith("mf1."))
     ratio = tagged / len(fills) if fills else 0.0
