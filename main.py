@@ -40,7 +40,47 @@ def copy_predicted_to_output():
     shutil.copyfile(src, dst)
     log.info("PREDICTED.json copied to %s", dst)
 
+HEARTBEAT_SECS = 300
+MAX_API_ERRORS = 5
+
 def run(paper_api):
+    c8 = commit8()
+    log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
+    start_equity = float(paper_api.equity())
+    fills, n, api_errors, last_hb = [], 0, 0, 0.0
+    while not paper_api.done():
+        now = time.time()
+        if now - last_hb >= HEARTBEAT_SECS:
+            log.info("heartbeat ok eq=%s fills=%d", paper_api.equity(), len(fills))
+            last_hb = now
+        try:
+            eq = float(paper_api.equity())
+            api_errors = 0
+        except Exception as e:
+            api_errors += 1
+            log.error("equity() error %d/%d: %s", api_errors, MAX_API_ERRORS, e)
+            if api_errors >= MAX_API_ERRORS:
+                log.critical("API errors beruntun >= %d -> flatten+stop", MAX_API_ERRORS)
+                try: paper_api.flatten_all()
+                except Exception: log.critical("flatten_all gagal, manual check wajib")
+                break
+            time.sleep(5); continue
+        dd = (eq - start_equity) / start_equity * 100.0
+        if dd <= KILL_SWITCH_DRAWDOWN:
+            log.critical("KILL SWITCH hit dd=%.2f%% <= %.1f%% -> flatten+stop", dd, KILL_SWITCH_DRAWDOWN)
+            paper_api.flatten_all()
+            break
+        try:
+            for sig in paper_api.signals():
+                if not is_crypto(sig.symbol):
+                    continue
+                n += 1
+                tag = order_tag(n)
+                fills.append(paper_api.place(sig.symbol, sig.side, sig.qty_small(), tag))
+        except Exception as e:
+            api_errors += 1
+            log.error("signals/place error %d/%d: %s", api_errors, MAX_API_ERRORS, e)
+        time.sleep(5)
     c8 = commit8()
     log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
     start_equity = float(paper_api.equity())
