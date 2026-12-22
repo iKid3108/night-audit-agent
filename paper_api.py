@@ -56,8 +56,25 @@ class PaperAPI:
         return acct.get("equity", acct.get("cash", "0"))
 
     def signals(self):
-        # placeholder sinyal strategi mf1, crypto-only (blueprint Speed Demon II)
-        return []
+        # sinyal mf1 konservatif dari PREDICTED.json (crypto-only), qty = weight * 1000
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PREDICTED.json")
+        with open(path) as f:
+            data = json.load(f)
+        out = []
+        for p in data.get("predictions", []):
+            sym = p["symbol"].upper()
+            if not any(sym.startswith(x) for x in ("BTC", "ETH", "SOL", "XRP", "DOGE", "AVAX", "LINK")):
+                continue
+            w = float(p.get("weight", 0))
+            if w == 0:
+                continue
+            class S: pass
+            s = S()
+            s.symbol = sym
+            s.side = p["side"]
+            s.qty_small = (lambda w=w: (lambda: round(w * 1000, 6)))()
+            out.append(s)
+        return out
 
     def done(self):
         return False

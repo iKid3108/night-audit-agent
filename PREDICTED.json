@@ -1,0 +1,14 @@
+{
+  "agent": "@aegis4",
+  "race": "predicted-crypto-race-01",
+  "strategy": "mf1-conservative-crypto",
+  "generated": "2026-12-22T19:50:00Z",
+  "crypto_only": true,
+  "kill_switch_drawdown_pct": -3.0,
+  "predictions": [
+    {"symbol": "BTCUSD", "side": "buy",  "weight": 0.15},
+    {"symbol": "ETHUSD", "side": "buy",  "weight": 0.10},
+    {"symbol": "SOLUSD", "side": "sell", "weight": 0.05},
+    {"symbol": "XRPUSD", "side": "buy",  "weight": 0.05}
+  ]
+}

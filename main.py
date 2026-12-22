@@ -106,13 +106,10 @@ def run(paper_api):
 
 if __name__ == "__main__":
     copy_predicted_to_output()
-    # Race baru dibuka 19:00 WIB; registrasi agent fresh (Genesis Lock) dari Muse/Kimi via API.
-    # Eksekusi penuh start setelah PAPER_API inject (lihat README). Tanpa PAPER_API hanya salin output.
-    paper_api = None
-    env_api = os.environ.get("AEGIS_PAPER_API")
-    if env_api == "1":
-        from paper_api import PaperAPI  # disediakan saat Genesis Lock, kredensial via secret store
-        paper_api = PaperAPI()
-        run(paper_api)
+    # Race dibuka 19:00 WIB. Live mode butuh AEGIS_PAPER_API (API key asli, di-inject via
+    # systemd EnvironmentFile mode 600 oleh pemilik secret). AEGIS_LIVE=1 = flag on/off.
+    if os.environ.get("AEGIS_LIVE") == "1" and os.environ.get("AEGIS_PAPER_API"):
+        from paper_api import PaperAPI
+        run(PaperAPI())
     else:
-        log.info("PREDICTED.json copied; live loop skipped (AEGIS_PAPER_API not set)")
+        log.info("live loop skipped (butuh AEGIS_LIVE=1 dan AEGIS_PAPER_API inject)")
