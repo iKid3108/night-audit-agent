@@ -42,12 +42,16 @@ def copy_predicted_to_output():
 
 HEARTBEAT_SECS = 300
 MAX_API_ERRORS = 5
+VOLUME_CAP_REDUCE = 0.9   # capped order = max_qty x 0.9
+CAP_RETRY_DELAY = 60     # detik jeda sebelum retry symbol yang masih 422
+VOLUME_CAP_SAFETY = 0.05 # fraksi equity: order buy di atas ini di-cap dulu (prudence)
 
 def run(paper_api):
     c8 = commit8()
     log.info("agent @aegis4 start, commit8=%s, kill_switch=%.1f%%", c8, KILL_SWITCH_DRAWDOWN)
     start_equity = float(paper_api.equity())
     fills, n, api_errors, last_hb = [], 0, 0, 0.0
+    cap_retry_until = {}  # symbol -> timestamp retry minimal setelah 422 capped
     sent = set(paper_api.placed_symbols())  # symbol-based; idempoten restart lintas commit
     while not paper_api.done():
         now = time.time()
@@ -75,35 +79,44 @@ def run(paper_api):
             for sig in paper_api.signals():
                 if not is_crypto(sig.symbol) or sig.symbol in sent:
                     continue
+                if time.time() < cap_retry_until.get(sig.symbol, 0):
+                    continue  # masih dalam masa retry 422
                 qty = max(sig.weight * eq / paper_api.price(sig.symbol), 1e-6)
+                if sig.side == "buy" and qty > VOLUME_CAP_SAFETY * eq:
+                    # prudence: qty target > safety margin -> cap x0.9 sementara, sisa antre loop berikut
+                    qty = VOLUME_CAP_SAFETY * eq
                 try:
                     n += 1
                     tag = order_tag(n)
                     fills.append(paper_api.place(sig.symbol, sig.side, round(qty, 6), tag))
+                    sent.add(sig.symbol)  # catat sent HANYA setelah fill sukses
                 except urllib.error.HTTPError as he:
                     body = getattr(he, "body", {}) or {}
                     err = body.get("error", "")
                     # volume_cap: body dict, nilai bisa number ATAU string (mis. '0.11088837')
                     mq = body.get("max_qty") if isinstance(body, dict) else None
                     if mq is None:
-                        mvc = re.search(r"max_qty[\"'\\s:]*([0-9.]+)", str(body))
+                        mvc = re.search(r"max_qty[\"'\s:]*([0-9.]+)", str(body))
                         mq = mvc.group(1) if mvc else None
                     if mq is not None and sig.side == "buy":
-                        # volume_cap: potong qty ke max_qty, split sisa bila cukup besar
-                        capped = float(mq)
-                        n += 1
-                        tag = order_tag(n)
-                        fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), tag))
-                        rest = qty - capped
-                        if rest >= 1e-6:
+                        # volume_cap: order hanya capped x0.9 dari max_qty (max_qty fluktuatif),
+                        # sisa TIDAK di-split instan -> tetap antre, retry loop berikutnya +60s
+                        capped = float(mq) * VOLUME_CAP_REDUCE
+                        try:
                             n += 1
-                            tag2 = order_tag(n)
-                            fills.append(paper_api.place(sig.symbol, sig.side, round(rest, 6), tag2))
-                        log.warning("volume_cap %s: qty %.6f -> capped %.6f + rest %.6f",
-                                    sig.symbol, qty, capped, rest)
+                            tag = order_tag(n)
+                            fills.append(paper_api.place(sig.symbol, sig.side, round(capped, 6), tag))
+                            sent.add(sig.symbol)  # sent tercatat setelah fill capped sukses
+                            log.warning("volume_cap %s: qty %.6f -> capped x0.9 %.6f OK, sisa antre loop berikut",
+                                        sig.symbol, qty, capped)
+                        except urllib.error.HTTPError:
+                            log.warning("volume_cap %s: capped %.6f masih 422, retry 60s",
+                                        sig.symbol, capped)
+                            cap_retry_until[sig.symbol] = time.time() + CAP_RETRY_DELAY
+                        continue
                     else:
                         raise
-                sent.add(sig.symbol)
+
         except Exception as e:
             api_errors += 1
             log.error("signals/place error %d/%d: %s", api_errors, MAX_API_ERRORS, e)
