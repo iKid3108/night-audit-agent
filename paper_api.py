@@ -55,8 +55,27 @@ class PaperAPI:
         acct = self._req("GET", "/v1/account")
         return acct.get("equity", acct.get("cash", "0"))
 
+    def price(self, symbol):
+        # harga terkini untuk sizing; coba /v1/prices/{sym} lalu /v1/quotes
+        for path in ("/v1/prices/" + symbol, "/v1/quotes?symbols=" + symbol):
+            try:
+                r = self._req("GET", path)
+                if isinstance(r, (int, float)):
+                    return float(r)
+                if isinstance(r, dict):
+                    for k in ("price", "last", "last_price"):
+                        if k in r:
+                            return float(r[k])
+                    v = list(r.values())
+                    if v and isinstance(v[0], dict) and "price" in v[0]:
+                        return float(v[0]["price"])
+            except Exception:
+                continue
+        raise RuntimeError("gagal ambil harga " + symbol)
+
     def signals(self):
-        # sinyal mf1 konservatif dari PREDICTED.json (crypto-only), qty = weight * 1000
+        # sinyal mf1 konservatif dari PREDICTED.json (crypto-only).
+        # simbol format predicted.gg: BASE-QUOTE (BTC-USD), qty dihitung dari equity x weight / harga.
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PREDICTED.json")
         with open(path) as f:
             data = json.load(f)
@@ -70,11 +89,24 @@ class PaperAPI:
                 continue
             class S: pass
             s = S()
-            s.symbol = sym
-            s.side = p["side"]
-            s.qty_small = (lambda w=w: (lambda: round(w * 1000, 6)))()
+            base, _, quote = sym.partition("USD")
+            s.symbol = base + "-USD" if quote == "" else sym
+            s.weight = w
+            s.side = "buy" if w > 0 else "sell"
+            s.tag = "mf1.12a0beb.%d" % len(out)
             out.append(s)
         return out
+
+    _placed_ids = None
+
+    def placed_coids(self):
+        if self._placed_ids is None:
+            try:
+                r = self._req("GET", "/v1/orders")
+                self._placed_ids = {o.get("client_order_id") for o in r.get("orders", [])}
+            except Exception:
+                self._placed_ids = set()
+        return self._placed_ids
 
     def done(self):
         return False
